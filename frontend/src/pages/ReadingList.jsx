@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
@@ -9,16 +9,29 @@ export default function ReadingList() {
   const { t } = useTranslation();
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
 
-  useEffect(() => {
-    api
+  const loadFavorites = useCallback(() => {
+    setLoading(true);
+    setLoadError(false);
+    return api
       .getFavorites()
-      .then((res) => setCampaigns(res.data || []))
-      .catch(() => toast('Failed to load reading list', 'error'))
+      .then((res) => {
+        setCampaigns(res.data || []);
+        setLoadError(false);
+      })
+      .catch(() => {
+        setLoadError(true);
+        toast('Failed to load reading list', 'error');
+      })
       .finally(() => setLoading(false));
   }, [toast]);
+
+  useEffect(() => {
+    loadFavorites();
+  }, [loadFavorites]);
 
   const handleRemove = async (campaignId) => {
     try {
@@ -81,6 +94,20 @@ export default function ReadingList() {
 
       {loading ? (
         <div className="text-center py-12 text-gray-400">{t('common.loading')}</div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="text-center py-12 bg-red-50 border border-red-200 rounded-lg px-4"
+        >
+          <p className="text-red-700 font-medium mb-3">{t('readingList.loadError')}</p>
+          <button
+            type="button"
+            onClick={loadFavorites}
+            className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium"
+          >
+            {t('readingList.retry')}
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 text-gray-400">
           {search ? t('readingList.noMatches') : t('readingList.empty')}

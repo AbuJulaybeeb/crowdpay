@@ -42,6 +42,7 @@ export default function Home() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const paginationRequestRef = useRef(false);
+  const filterRequestIdRef = useRef(0);
   const [listError, setListError] = useState('');
   const { user } = useAuth();
   const [showContributorTips, setShowContributorTips] = useState(isContributorOnboardingVisible);
@@ -166,6 +167,10 @@ export default function Home() {
   }, [searchInput, search]);
 
   useEffect(() => {
+    const requestId = ++filterRequestIdRef.current;
+    let cancelled = false;
+    paginationRequestRef.current = false;
+    setLoadingMore(false);
     setListError('');
     setLoading(true);
     api
@@ -185,6 +190,7 @@ export default function Home() {
         offset,
       })
       .then((data) => {
+        if (cancelled || requestId !== filterRequestIdRef.current) return;
         const nextCampaigns = data.campaigns || [];
         const nextTotal = data.total || 0;
         setCampaigns(nextCampaigns);
@@ -192,8 +198,18 @@ export default function Home() {
         setHasMore(nextCampaigns.length < nextTotal);
         setPage(1);
       })
-      .catch(() => setListError(t('home.loadError')))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (cancelled || requestId !== filterRequestIdRef.current) return;
+        setListError(t('home.loadError'));
+      })
+      .finally(() => {
+        if (cancelled || requestId !== filterRequestIdRef.current) return;
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     search,
     status,
@@ -212,6 +228,7 @@ export default function Home() {
   async function loadMore() {
     if (loadingMore || !hasMore || paginationRequestRef.current) return;
 
+    const activeFilterRequestId = filterRequestIdRef.current;
     paginationRequestRef.current = true;
     const scrollPosition = window.scrollY;
     setLoadingMore(true);
@@ -234,6 +251,8 @@ export default function Home() {
         offset: page * 20,
       });
 
+      if (activeFilterRequestId !== filterRequestIdRef.current) return;
+
       setCampaigns((prev) => {
         const updated = [...prev, ...next];
         setHasMore(updated.length < nextTotal);
@@ -246,10 +265,13 @@ export default function Home() {
         window.scrollTo({ top: scrollPosition });
       });
     } catch (err) {
+      if (activeFilterRequestId !== filterRequestIdRef.current) return;
       setListError(err.message || t('home.loadingCampaigns'));
     } finally {
-      paginationRequestRef.current = false;
-      setLoadingMore(false);
+      if (activeFilterRequestId === filterRequestIdRef.current) {
+        paginationRequestRef.current = false;
+        setLoadingMore(false);
+      }
     }
   }
 

@@ -652,7 +652,14 @@
     "success": "Password reset successfully! Redirecting to login...",
     "invalidLink": "Invalid link",
     "invalidLinkDescription": "This password reset link is invalid or missing a token.",
-    "requestNewLink": "Request a new link"
+    "requestNewLink": "Request a new link",
+    "errors": {
+      "mismatch": "Les mots de passe ne correspondent pas",
+      "minLength": "Le mot de passe doit contenir au moins 8 caractères",
+      "lowercase": "Le mot de passe doit contenir une lettre minuscule",
+      "uppercase": "Le mot de passe doit contenir une lettre majuscule",
+      "number": "Le mot de passe doit contenir un chiffre"
+    }
   },
   "opsCenter": {
     "apiKeyPlaceholder": "Enter key (e.g. ops_secret_dev_key)"
@@ -734,6 +741,8 @@
     "empty": "Your reading list is empty.",
     "noMatches": "No campaigns match your search.",
     "browseCampaigns": "Browse campaigns to save them",
+    "loadError": "Impossible de charger la liste de lecture.",
+    "retry": "Réessayer",
     "raised": "raised",
     "removeFromList": "Remove from reading list",
     "view": "View →"

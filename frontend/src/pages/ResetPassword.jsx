@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import { PASSWORD_POLICY_ERROR_KEYS, validatePasswordPolicy } from '../utils/passwordPolicy';
 
 export default function ResetPassword() {
   const { t } = useTranslation();
@@ -15,22 +16,14 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  function validatePassword(value) {
-    if (value.length < 8) return 'Password must be at least 8 characters long';
-    if (!/[a-z]/.test(value)) return 'Password must include a lowercase letter';
-    if (!/[A-Z]/.test(value)) return 'Password must include an uppercase letter';
-    if (!/[0-9]/.test(value)) return 'Password must include a number';
-    return '';
-  }
-
   async function handleSubmit(e) {
     e.preventDefault();
     if (password !== confirmPassword) {
-      return setError('Passwords do not match');
+      return setError(t('resetPassword.errors.mismatch'));
     }
-    const passwordError = validatePassword(password);
-    if (passwordError) {
-      return setError(passwordError);
+    const passwordErrorCode = validatePasswordPolicy(password);
+    if (passwordErrorCode) {
+      return setError(t(PASSWORD_POLICY_ERROR_KEYS[passwordErrorCode]));
     }
 
     setLoading(true);

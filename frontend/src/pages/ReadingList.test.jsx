@@ -111,8 +111,11 @@ describe('ReadingList', () => {
     expect(screen.getByText(/browse campaigns/i)).toBeInTheDocument();
   });
 
-  it('shows error toast when loading fails', async () => {
-    api.getFavorites.mockRejectedValue(new Error('Network error'));
+  it('shows error toast and inline retry state when loading fails instead of empty list', async () => {
+    api.getFavorites
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce({ data: mockCampaigns });
+    const user = userEvent.setup();
     render(
       <MemoryRouter>
         <ReadingList />
@@ -122,6 +125,18 @@ describe('ReadingList', () => {
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith('Failed to load reading list', 'error');
     });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/failed to load reading list/i);
+    expect(screen.queryByText(/reading list is empty/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/browse campaigns/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /try again/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Solar Energy Project')).toBeInTheDocument();
+    });
+    expect(api.getFavorites).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('filters campaigns by search query', async () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useTranslation } from 'react-i18next';
 import Governance from '../../pages/Governance';
 import { renderWithProviders } from '../renderWithProviders';
 
@@ -102,6 +103,7 @@ describe('Governance page', () => {
   });
 
   afterEach(() => {
+    useTranslation().i18n.language = 'en';
     vi.restoreAllMocks();
   });
 
@@ -201,5 +203,41 @@ describe('Governance page', () => {
 
     expect(mocks.api.executeGovernanceProposal).toHaveBeenCalledWith(1);
     expect(await screen.findByText('Proposal executed successfully')).toBeInTheDocument();
+  });
+
+  it('formats proposal history dates using the active English and French locales with a safe invalid-date fallback', async () => {
+    const fixtureDate = '2026-03-15T12:00:00Z';
+    const proposalsFixture = [
+      {
+        ...activeProposalSummary,
+        id: 10,
+        stellar_proposal_id: 101,
+        status: 'executed',
+        created_at: fixtureDate,
+      },
+      {
+        ...activeProposalSummary,
+        id: 11,
+        stellar_proposal_id: 102,
+        status: 'failed',
+        created_at: 'not-a-date',
+      },
+    ];
+    mocks.api.getGovernanceProposals.mockResolvedValue({ proposals: proposalsFixture });
+
+    useTranslation().i18n.language = 'en';
+    const { unmount } = renderWithProviders(<Governance />);
+    const expectedEn = new Intl.DateTimeFormat('en').format(new Date(fixtureDate));
+    expect(await screen.findByText(expectedEn)).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText(/Invalid Date/i)).not.toBeInTheDocument();
+    unmount();
+
+    useTranslation().i18n.language = 'fr';
+    renderWithProviders(<Governance />);
+    const expectedFr = new Intl.DateTimeFormat('fr').format(new Date(fixtureDate));
+    expect(await screen.findByText(expectedFr)).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText(/Invalid Date/i)).not.toBeInTheDocument();
   });
 });

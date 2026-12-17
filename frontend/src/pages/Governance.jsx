@@ -37,10 +37,22 @@ async function completeGovernanceAction(prepareResponse, submitSignedUrl) {
   );
 }
 
+function formatProposalDate(value, locale) {
+  if (value === null || value === undefined || value === '') {
+    return '—';
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return '—';
+  }
+  return new Intl.DateTimeFormat(locale).format(parsed);
+}
+
 export default function Governance() {
   const { user } = useAuth();
   const showToast = useToast();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const activeLocale = i18n.resolvedLanguage || i18n.language || 'en';
   const [feeInfo, setFeeInfo] = useState(null);
   const [proposals, setProposals] = useState([]);
   const [activeProposal, setActiveProposal] = useState(null);
@@ -507,7 +519,7 @@ export default function Governance() {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {new Date(proposal.created_at).toLocaleDateString()}
+                        {formatProposalDate(proposal.created_at, activeLocale)}
                       </td>
                     </tr>
                   ))}
