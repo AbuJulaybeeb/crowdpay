@@ -12,3 +12,4 @@ export function validatePasswordPolicy(value) {
   if (!/[0-9]/.test(value)) return 'number';
   return null;
 }
+
